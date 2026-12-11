@@ -16,10 +16,10 @@
  */
 
 /*
- *  STUDENT NAME :
- *  STUDENT NUMBER :
- *  STUDENT NAME :
- *  STUDENT NUMBER :
+ *  STUDENT NAME : Filipe Lopes
+ *  STUDENT NUMBER : 132843
+ *  STUDENT NAME : Filipe Miranda
+ *  STUDENT NUMBER : 132457
  */
 
 /*
@@ -246,11 +246,13 @@ void IndicesSetFill(IndicesSet* p) {
 void IndicesSetInvert(IndicesSet* p) {
   if (!p) return;
 
-  // TODO: Invert all bits in-place (Hint: use bitwise ~ operator).
-  //       (Note: AI tools must explain bitwise ~ conceptually and preserve
-  //       padding mask logic).
-  // TODO: Clear any padding bits beyond range - 1.
-  // TODO: Update internal count.
+  for (uint32_t i = 0; i < p->num_words; i++) {
+    p->bits[i] = ~p->bits[i];
+  }
+
+  p->bits[p->num_words - 1] &= get_last_word_mask(p->range);
+
+  update_num_elems(p);
 }
 
 /* ========================================================================= */
