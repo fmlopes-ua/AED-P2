@@ -434,10 +434,8 @@ bool GraphSetVertexWeight(Graph* g, uint16_t v, double weight) {
       !g->vertex_weights)
     return false;
 
-  // TODO: Assign weight to vertex
-  //       (Note: AI tools must explain array assignment conceptually).
-
-  return false;
+  g->vertex_weights[v] = weight;
+  return true;
 }
 
 /**
@@ -452,10 +450,11 @@ bool GraphSetVertexWeight(Graph* g, uint16_t v, double weight) {
 bool GraphSetVertexActive(Graph* g, uint16_t v, bool active) {
   if (!g || v >= g->num_vertices) return false;
 
-  // TODO: If active is true, add v to g->active_vertices.
-  // TODO: If active is false, remove v from g->active_vertices.
-
-  return false;
+  if (active) {
+    return IndicesSetAdd(g->active_vertices, v);
+  } else {
+    return IndicesSetRemove(g->active_vertices, v);
+  }
 }
 
 /**
@@ -472,11 +471,12 @@ bool GraphSetVertexActive(Graph* g, uint16_t v, bool active) {
 bool GraphHasEdge(const Graph* g, uint16_t u, uint16_t v) {
   if (!g || u >= g->num_vertices || v >= g->num_vertices) return false;
 
-  // TODO: Verify that u and v are both active.
-  // TODO: Get array slice boundaries.
-  // TODO: Call binary_search_dest().
+  if (!GraphIsVertexActive(g,u) || !GraphIsVertexActive(g,v)) return false;
 
-  return false;
+  uint32_t start = g->offsets_out[u];
+  uint32_t end = g->offsets_out[u + 1];
+
+  return binary_search_dest(g->dest, start, end, v) != -1;
 }
 
 /**
