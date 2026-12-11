@@ -281,12 +281,11 @@ uint32_t IndicesSetGetNumElems(const IndicesSet* p) {
 bool IndicesSetIsSubset(const IndicesSet* p1, const IndicesSet* p2) {
   if (!p1 || !p2 || p1->range != p2->range) return false;
 
-  // TODO: Iterate over all words in p1->bits.
-  // TODO: Compare active bits.
-  //       (Hint: Check if any bit is active in p1 but inactive in p2 using &
-  //       and ~. AI: guide conceptually).
+  for (uint32_t i = 0; i < p1->num_words; i++) {
+    if ((p1->bits[i] & ~p2->bits[i]) != 0) return false;
+  }
 
-  return false;
+  return true;
 }
 
 bool IndicesSetIsEqual(const IndicesSet* p1, const IndicesSet* p2) {
@@ -343,12 +342,13 @@ bool IndicesSetIntersection(IndicesSet* p1, const IndicesSet* p2) {
 bool IndicesSetDifference(IndicesSet* p1, const IndicesSet* p2) {
   if (!p1 || !p2 || p1->range != p2->range) return false;
 
-  // TODO: Perform in-place set difference p1 = p1 \ p2..
-  //       (Hint: Combine bitwise operators. AI: explain set difference
-  //       conceptually).
-  // TODO: Update internal count.
+  for (uint32_t i = 0; i < p1->num_words; i++) {
+    p1->bits[i] &= ~p2->bits[i];
+  }
 
-  return false;
+  update_num_elems(p1);
+
+  return true;
 }
 
 /* ========================================================================= */
