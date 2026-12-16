@@ -493,9 +493,17 @@ double GraphGetEdgeWeight(const Graph* g, uint16_t u, uint16_t v) {
   if (!g || u >= g->num_vertices || v >= g->num_vertices) return 0.0;
 
   // TODO: Verify active status of u and v.
-  // TODO: Find edge index in array.
-  // TODO: Return.
+  if(!GraphIsVertexActive(g, u) || !GraphIsVertexActive(g, v)) return 0.0;
 
+  // TODO: Find edge index in array.
+  for(int i = g->offsets_out[u]; i < g->offsets_out[u + 1]; i++){
+    if(g->dest[i] == v){
+      // Num grafo sem pesos, edge_weights é NULL
+      if(g->edge_weights == NULL) return 1.0;
+      return g->edge_weights[i];
+    }
+  }
+  // TODO: Return.
   return 0.0;
 }
 
@@ -514,7 +522,15 @@ uint32_t GraphGetVertexOutDegree(const Graph* g, uint16_t v) {
   // TODO: Iterate over array slice.
   // TODO: Count how many target vertices are active.
 
-  return 0;
+  uint32_t degree = 0;
+
+  for(int i = g->offsets_out[v]; i < g->offsets_out[v + 1]; i++){
+    if(GraphIsVertexActive(g, g->dest[i])){
+      degree++;
+    }
+  }
+
+  return degree;
 }
 
 /**
@@ -532,7 +548,15 @@ uint32_t GraphGetVertexInDegree(const Graph* g, uint16_t v) {
   // TODO: Iterate over array slice.
   // TODO: Count how many source vertices are active.
 
-  return 0;
+  uint32_t degree = 0;
+
+  for(int i = g->offsets_in[v]; i < g->offsets_in[v + 1]; i++){
+    if(GraphIsVertexActive(g, g->src[i])){
+      degree++;
+    }
+  }
+
+  return degree;
 }
 
 /* ========================================================================= */
