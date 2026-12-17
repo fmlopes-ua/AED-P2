@@ -43,6 +43,7 @@
 #include <string.h>
 
 #include "GraphDominatingSets.h"
+#include "Counters.h"
 
 /* ========================================================================= */
 /* FUNCTIONS TO BE IMPLEMENTED BY STUDENTS (TODO)                             */
@@ -62,13 +63,46 @@ bool GraphIsDominatingSetMode(const Graph* g, const IndicesSet* vertSet,
                               DominanceType dom_type) {
   if (!g || !vertSet) return false;
 
-  // TODO: Verify range matching between g and vertSet.
+  if (IndicesSetGetRange(vertSet) != GraphGetNumVertices(g)) return false;
+  g_dominance_checks++;
 
-  // TODO: Iterate over all vertices v
+  uint16_t* buffer = malloc(GraphGetNumVertices(g) * sizeof(uint16_t));
+  if (buffer == NULL) return false;
 
-  // TODO: ...
+  bool resultado = true;
+  const IndicesSet* ativos = GraphGetActiveVertices(g);
 
-  return false;
+  for (int v = IndicesSetGetFirstElem(ativos); v != -1; v = IndicesSetGetNextElemFrom(ativos, v)) {
+    g_vertex_checks++;
+    uint32_t num_viz = 0;
+    if (IndicesSetContains(vertSet,v)) continue;
+
+    if (dom_type == DOMINANCE_OUT) {
+      num_viz = GraphGetActiveInNeighbors(g, (uint16_t)v, buffer);
+    } else {
+      num_viz = GraphGetActiveOutNeighbors(g, (uint16_t)v, buffer);
+    }
+
+    bool dominado = false;
+    
+    for (uint32_t i = 0; i < num_viz; i++) {
+      g_neighbor_checks++;
+
+      if (IndicesSetContains(vertSet, buffer[i])){
+        dominado = true;
+        break;
+      }
+    }
+
+    if (!dominado) {
+      resultado = false;
+      break;
+    }
+  }
+
+  free(buffer);
+
+  return resultado;
 }
 
 bool GraphIsDominatingSet(const Graph* g, const IndicesSet* vertSet) {
@@ -90,7 +124,7 @@ IndicesSet* GraphComputeMinDominatingSetMode(const Graph* g,
   if (!g) return NULL;
 
   // TODO: Create an empty candidate set.
-
+  
   // TODO: Iterate over all candidates
 
   // TODO: ...
