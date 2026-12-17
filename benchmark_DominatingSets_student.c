@@ -189,6 +189,24 @@ static BenchmarkResult run_single_benchmark(const char* topology, Graph* g,
   return res;
 }
 
+// O GraphGenCycle não-orientado perde a aresta de fecho, por isso o ciclo é construído aqui
+static Graph* make_cycle_undirected(uint16_t V) {
+  FILE* tmp = tmpfile();
+  if (tmp == NULL) return NULL;
+
+  fprintf(tmp, "%d 0 0 0\n", V);
+
+  for (int i = 0; i < V; i++) {
+    fprintf(tmp, "%d %d\n", i, (i+1) % V );
+  }
+
+  // Volta ao início do ficheiro para o ler
+  fseek(tmp, 0, SEEK_SET);
+  Graph* g = GraphFromFile(tmp);
+  fclose(tmp);
+  return g;
+}
+
 /* ========================================================================= */
 /* DEMONSTRAÇÃO DE USO DO BENCHMARK                                         */
 /* ========================================================================= */
@@ -257,6 +275,78 @@ static void run_demo_benchmark(FILE* csv_file) {
  * dominância.
  */
 
+// Teste 1: só V varia; p, seed e tipo de grafo ficam fixos
+static void run_scaling_benchmark(FILE* csv_file) {
+  printf(
+      "\n======================================================================"
+      "=============================\n");
+  printf(" TESTE 1: Scaling (variação de V, ER p = 0.25, não-orientado)\n");
+  printf(
+      "========================================================================"
+      "===========================\n");
+  printf(
+      " | Topologia      |   V |    E | Tipo    | Modo  |     Tempo (ms) | "
+      "Subconjuntos   | OptS | OptWeight |\n");
+  printf(
+      " +----------------+-----+------+---------+-------+----------------+-----"
+      "-----------+------+-----------+\n");
+
+  // Limite de V escolhido experimentalmente (tempo cresce ~2x por vértice)
+  for (uint16_t V = 4; V <= 24; V += 2) {
+    GraphGenParams params = GraphGenDefaultParams(V);
+    params.edge_probability = 0.25;
+    params.is_digraph = false;
+    params.is_vertex_weighted = false;
+    params.seed = 42;
+
+    Graph* g = GraphGenRandomER(&params);
+    if (g == NULL) continue;
+
+    BenchmarkResult res =
+      run_single_benchmark("ER_Scaling", g, DOMINANCE_OUT, false, 0.25);
+    print_terminal_row(&res);
+    write_csv_row(csv_file, &res);
+
+    GraphDestroy(&g);
+  }
+}
+
+// Teste 3: mesmo V para todas as topologias
+static void run_topology_benchmark(FILE* csv_file) {
+  printf(
+      "\n======================================================================"
+      "=============================\n");
+  printf(" TESTE 3: Topologias (V = 16, não-orientado)\n");
+  printf(
+      "========================================================================"
+      "===========================\n");
+  printf(
+      " | Topologia      |   V |    E | Tipo    | Modo  |     Tempo (ms) | "
+      "Subconjuntos   | OptS | OptWeight |\n");
+  printf(
+      " +----------------+-----+------+---------+-------+----------------+-----"
+      "-----------+------+-----------+\n");
+
+  const uint16_t V = 16;
+  GraphGenParams params = GraphGenDefaultParams(V);
+  params.edge_probability = 0.25;
+  params.is_digraph = false;
+  params.is_vertex_weighted = false;
+  params.seed = 42;
+
+  const char* nomes[] = {"Star", "Cycle", "Path", "Complete", "Grid", "ER"};
+  double probs[] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.25};
+  Graph* grafos[] = {GraphGenStar(V,false,false), make_cycle_undirected(V), GraphGenPath(V,false,false), GraphGenCompleteTopology(V, false, false), GraphGenGrid(4, 4, false, false), GraphGenRandomER(&params)};
+
+  for (int i = 0; i < 6; i++) {
+    if (grafos[i] == NULL) continue;
+    BenchmarkResult res = run_single_benchmark(nomes[i], grafos[i], DOMINANCE_OUT, false, probs[i]);
+    print_terminal_row(&res);
+    write_csv_row(csv_file, &res);
+    GraphDestroy(&grafos[i]);
+  }
+}
+
 int main(void) {
   printf(
       "========================================================================"
@@ -283,6 +373,9 @@ int main(void) {
   run_demo_benchmark(csv_file);
 
   /* TODO: Invoquem aqui as vossas funções de benchmark customizadas! */
+  run_scaling_benchmark(csv_file);
+
+  run_topology_benchmark(csv_file);
 
   if (csv_file) {
     fclose(csv_file);
