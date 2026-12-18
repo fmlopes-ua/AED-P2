@@ -168,13 +168,37 @@ IndicesSet* GraphComputeMinWeightDominatingSetMode(const Graph* g,
                                                    DominanceType dom_type) {
   if (!g) return NULL;
 
-  // TODO: Create an empty candidate set.
+IndicesSet* candidato = IndicesSetCreateEmpty(GraphGetNumVertices(g));
+  if (candidato == NULL) return NULL;
 
-  // TODO: Iterate over all candidates
+  IndicesSet* melhor = NULL;
+  double melhor_peso = 0.0;
 
-  // TODO: ...
+  do {
+    g_subsets_generated++;
 
-  return NULL;
+    if (GraphIsDominatingSetMode(g, candidato, dom_type)) {
+      g_solutions_found++;
+
+      double peso = 0.0;
+      int v = IndicesSetGetFirstElem(candidato);
+      while (v != -1) {
+        peso += GraphGetVertexWeight(g, (unsigned int)v);
+        v = IndicesSetGetNextElem(candidato);
+      }
+
+      if (melhor == NULL || peso < melhor_peso) {
+        g_best_updates++;
+        IndicesSetDestroy(&melhor);
+        melhor = IndicesSetCreateCopy(candidato);
+        melhor_peso = peso;
+      }
+    }
+  } while (IndicesSetNextSubset(candidato));
+
+  IndicesSetDestroy(&candidato);
+
+  return melhor;
 }
 
 IndicesSet* GraphComputeMinWeightDominatingSet(const Graph* g) {
