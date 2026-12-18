@@ -460,8 +460,9 @@ int main(void) {
 
   /* TODO: Invoquem aqui as vossas funções de benchmark customizadas! */
   run_scaling_benchmark(csv_file);
-
+  run_density_benchmark(csv_file);
   run_topology_benchmark(csv_file);
+  run_digraph_mode_benchmark(csv_file);
 
   if (csv_file) {
     fclose(csv_file);
