@@ -311,6 +311,45 @@ static void run_scaling_benchmark(FILE* csv_file) {
   }
 }
 
+// Teste 2: V fixo; varia apenas a densidade p
+static void run_density_benchmark(FILE* csv_file) {
+  printf(
+      "\n======================================================================"
+      "=============================\n");
+  printf(" TESTE 2: Density Impact (V = 14, ER não-orientado)\n");
+  printf(
+      "========================================================================"
+      "===========================\n");
+  printf(
+      " | Topologia      |   V |    E | Tipo    | Modo  |     Tempo (ms) | "
+      "Subconjuntos   | OptS | OptWeight |\n");
+  printf(
+      " +----------------+-----+------+---------+-------+----------------+-----"
+      "-----------+------+-----------+\n");
+
+  const uint16_t V = 14;
+  const double probs[] = {0.10, 0.25, 0.50, 0.75, 0.90};
+  const int num_probs = (int)(sizeof(probs) / sizeof(probs[0]));
+
+  for (int i = 0; i < num_probs; i++) {
+    GraphGenParams params = GraphGenDefaultParams(V);
+    params.edge_probability = probs[i];
+    params.is_digraph = false;
+    params.is_vertex_weighted = false;
+    params.seed = 42;
+
+    Graph* g = GraphGenRandomER(&params);
+    if (g == NULL) continue;
+
+    BenchmarkResult res =
+        run_single_benchmark("ER_Density", g, DOMINANCE_OUT, false, probs[i]);
+    print_terminal_row(&res);
+    write_csv_row(csv_file, &res);
+
+    GraphDestroy(&g);
+  }
+}
+
 // Teste 3: mesmo V para todas as topologias
 static void run_topology_benchmark(FILE* csv_file) {
   printf(
@@ -343,6 +382,53 @@ static void run_topology_benchmark(FILE* csv_file) {
     BenchmarkResult res = run_single_benchmark(nomes[i], grafos[i], DOMINANCE_OUT, false, probs[i]);
     print_terminal_row(&res);
     write_csv_row(csv_file, &res);
+    GraphDestroy(&grafos[i]);
+  }
+}
+
+// Teste 4: Digrafos - comparação entre DOMINANCE_OUT e DOMINANCE_IN
+static void run_digraph_mode_benchmark(FILE* csv_file) {
+  printf(
+      "\n======================================================================"
+      "=============================\n");
+  printf(" TESTE 4: Digraph Out-Dominance vs In-Dominance (V = 14, orientado)\n");
+  printf(
+      "========================================================================"
+      "===========================\n");
+  printf(
+      " | Topologia      |   V |    E | Tipo    | Modo  |     Tempo (ms) | "
+      "Subconjuntos   | OptS | OptWeight |\n");
+  printf(
+      " +----------------+-----+------+---------+-------+----------------+-----"
+      "-----------+------+-----------+\n");
+
+  const uint16_t V = 14;
+  const DominanceType modos[] = {DOMINANCE_OUT, DOMINANCE_IN};
+
+  GraphGenParams params = GraphGenDefaultParams(V);
+  params.edge_probability = 0.25;
+  params.is_digraph = true;
+  params.is_vertex_weighted = false;
+  params.seed = 42;
+
+  const char* nomes[] = {"Star_Dir", "Path_Dir", "ER_Dir"};
+  double probs[] = {0.0, 0.0, 0.25};
+  Graph* grafos[] = {
+      GraphGenStar(V, true, false),
+      GraphGenPath(V, true, false),
+      GraphGenRandomER(&params)
+  };
+
+  for (int i = 0; i < 3; i++) {
+    if (grafos[i] == NULL) continue;
+
+    for (int m = 0; m < 2; m++) {
+      BenchmarkResult res =
+          run_single_benchmark(nomes[i], grafos[i], modos[m], false, probs[i]);
+      print_terminal_row(&res);
+      write_csv_row(csv_file, &res);
+    }
+
     GraphDestroy(&grafos[i]);
   }
 }
